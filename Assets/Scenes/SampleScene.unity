@@ -1464,7 +1464,7 @@ MonoBehaviour:
   pouch: {fileID: 1818857222}
   tipLeft: {fileID: 949563460}
   tipRight: {fileID: 1233014121}
-  bandMaterial: {fileID: 2100000, guid: 77a7633dbe940674699edff1ac92de25, type: 2}
+  bandMaterial: {fileID: 2100000, guid: 8ae7c32b9ef677a46a077fd373946e9a, type: 2}
   bandWidth: 0.02
   maxPull: 0.5
   launchPower: 18
