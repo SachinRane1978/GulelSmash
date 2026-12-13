@@ -17,6 +17,7 @@ public class GulelLauncher : MonoBehaviour
     [Header("Shooting")]
     public float maxPull = 0.6f;      // furthest the pouch can move (world units)
     public float launchPower = 25f;   // ball speed at full pull
+    public float liftAmount = 0.15f;  // how much the pouch drops when pulled (more = higher shot)
 
     const float dragToWorld = 1.5f;   // dragging a full screen height = 1.5 world units
     const float snapSpeed = 20f;      // how fast the pouch springs back
@@ -57,7 +58,7 @@ public class GulelLauncher : MonoBehaviour
 
             // Down = back towards camera (and a little lower, so shots go upwards)
             Vector3 offset = Vector3.right * drag.x
-                           + (Vector3.back + Vector3.down * 0.5f) * pullBack;
+                           + (Vector3.back + Vector3.down * liftAmount) * pullBack;
             offset = Vector3.ClampMagnitude(offset, maxPull);
             pouch.position = restPos + offset;
 

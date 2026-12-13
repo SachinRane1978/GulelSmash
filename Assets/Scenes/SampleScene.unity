@@ -505,7 +505,7 @@ Rigidbody:
   m_IsKinematic: 0
   m_Interpolate: 0
   m_Constraints: 0
-  m_CollisionDetection: 0
+  m_CollisionDetection: 1
 --- !u!65 &355654663
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -645,7 +645,7 @@ Rigidbody:
   m_IsKinematic: 0
   m_Interpolate: 0
   m_Constraints: 0
-  m_CollisionDetection: 0
+  m_CollisionDetection: 1
 --- !u!65 &399987025
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -912,7 +912,7 @@ Rigidbody:
   m_IsKinematic: 0
   m_Interpolate: 0
   m_Constraints: 0
-  m_CollisionDetection: 0
+  m_CollisionDetection: 1
 --- !u!65 &448564187
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -1419,6 +1419,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1332848945}
+  - component: {fileID: 1332848946}
   m_Layer: 0
   m_Name: Gulel
   m_TagString: Untagged
@@ -1447,6 +1448,27 @@ Transform:
   - {fileID: 1233014121}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1332848946
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1332848944}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5c872d2bb820bf947a74664cfed228f9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GulelLauncher
+  ballPrefab: {fileID: 2101874112247786720, guid: 474de6f1cb144ab4cbf79e5ff3610aa8, type: 3}
+  pouch: {fileID: 1818857222}
+  tipLeft: {fileID: 949563460}
+  tipRight: {fileID: 1233014121}
+  bandMaterial: {fileID: 2100000, guid: 77a7633dbe940674699edff1ac92de25, type: 2}
+  bandWidth: 0.02
+  maxPull: 0.5
+  launchPower: 18
+  liftAmount: 0.15
 --- !u!1 &1340453460
 GameObject:
   m_ObjectHideFlags: 0
@@ -1607,7 +1629,7 @@ Rigidbody:
   m_IsKinematic: 0
   m_Interpolate: 0
   m_Constraints: 0
-  m_CollisionDetection: 0
+  m_CollisionDetection: 1
 --- !u!65 &1459332601
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -1747,7 +1769,7 @@ Rigidbody:
   m_IsKinematic: 0
   m_Interpolate: 0
   m_Constraints: 0
-  m_CollisionDetection: 0
+  m_CollisionDetection: 1
 --- !u!65 &1813443400
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -1977,7 +1999,7 @@ Rigidbody:
   m_IsKinematic: 0
   m_Interpolate: 0
   m_Constraints: 0
-  m_CollisionDetection: 0
+  m_CollisionDetection: 1
 --- !u!65 &1822646257
 BoxCollider:
   m_ObjectHideFlags: 0
