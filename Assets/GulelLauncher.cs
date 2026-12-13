@@ -16,8 +16,15 @@ public class GulelLauncher : MonoBehaviour
 
     [Header("Shooting")]
     public float maxPull = 0.6f;      // furthest the pouch can move (world units)
-    public float launchPower = 25f;   // ball speed at full pull
-    public float liftAmount = 0.15f;  // how much the pouch drops when pulled (more = higher shot)
+    public float shotSpeed = 18f;     // ball speed, the same for every shot
+    public float minAngle = 5f;       // upward angle at a tiny pull (degrees)
+    public float maxAngle = 35f;      // upward angle at full pull (degrees)
+    public float maxSideAngle = 25f;  // furthest the shot can turn left or right (degrees)
+
+    [Header("Aim dots")]
+    public int dotCount = 20;           // how many dots in the aim line
+    public float dotTimeStep = 0.05f;   // seconds of flight between two dots
+    public float dotSize = 0.08f;       // diameter of each dot
 
     const float dragToWorld = 1.5f;   // dragging a full screen height = 1.5 world units
     const float snapSpeed = 20f;      // how fast the pouch springs back
@@ -28,12 +35,15 @@ public class GulelLauncher : MonoBehaviour
     bool dragging;
     Rigidbody ball;                   // the ball waiting in the pouch (null if none)
     LineRenderer bandLeft, bandRight;
+    GameObject[] dots;                // aim dots, made once and reused
+    readonly RaycastHit[] rayHits = new RaycastHit[16];   // reused list for raycast results
 
     void Start()
     {
         restPos = pouch.position;
         bandLeft = MakeBand("BandLeft");
         bandRight = MakeBand("BandRight");
+        MakeDots();
         SpawnBall();
     }
 
@@ -56,9 +66,8 @@ public class GulelLauncher : MonoBehaviour
             Vector2 drag = (screenPos - dragStart) / Screen.height * dragToWorld;
             float pullBack = Mathf.Max(0f, -drag.y);   // only dragging DOWN pulls back
 
-            // Down = back towards camera (and a little lower, so shots go upwards)
-            Vector3 offset = Vector3.right * drag.x
-                           + (Vector3.back + Vector3.down * liftAmount) * pullBack;
+            // Down = back towards camera, left/right = sideways (the bands stretch with it)
+            Vector3 offset = Vector3.right * drag.x + Vector3.back * pullBack;
             offset = Vector3.ClampMagnitude(offset, maxPull);
             pouch.position = restPos + offset;
 
@@ -78,17 +87,78 @@ public class GulelLauncher : MonoBehaviour
         bandLeft.SetPosition(1, pouch.position);
         bandRight.SetPosition(0, tipRight.position);
         bandRight.SetPosition(1, pouch.position);
+
+        UpdateAimDots();
+    }
+
+    // The ONE place the shot's velocity is worked out (used by the shot and the aim dots).
+    // The pull sets the DIRECTION only; the speed is always shotSpeed.
+    Vector3 CalculateLaunchVelocity()
+    {
+        Vector3 offset = pouch.position - restPos;     // how far the pouch is pulled
+
+        // Pulled further back = aim higher (0 = no pull, 1 = full pull)
+        float backAmount = Mathf.Clamp01(-offset.z / maxPull);
+        float upAngle = Mathf.Lerp(minAngle, maxAngle, backAmount);
+
+        // Pouch pulled right = aim left, and the other way round (-1 to 1)
+        float sideAmount = Mathf.Clamp(-offset.x / maxPull, -1f, 1f);
+        float sideAngle = sideAmount * maxSideAngle;
+
+        // Turn "straight ahead" (+Z) up by upAngle and sideways by sideAngle
+        Vector3 direction = Quaternion.Euler(-upAngle, sideAngle, 0f) * Vector3.forward;
+        return shotSpeed * direction;
+    }
+
+    void UpdateAimDots()
+    {
+        // Only show dots while pulling a loaded ball
+        bool show = dragging && ball != null;
+        Vector3 velocity = CalculateLaunchVelocity();
+        Vector3 start = pouch.position;
+        Vector3 previous = start;
+        bool blocked = false;
+
+        for (int i = 0; i < dots.Length; i++)
+        {
+            // Where the ball will be after time t: start + v*t + 1/2*g*t^2
+            float t = (i + 1) * dotTimeStep;
+            Vector3 point = start + velocity * t + 0.5f * t * t * Physics.gravity;
+
+            // Does the path hit something real between the last dot and this one?
+            if (show && !blocked && PathBlocked(previous, point))
+                blocked = true;                           // dots stop here
+
+            dots[i].SetActive(show && !blocked);
+            dots[i].transform.position = point;
+            previous = point;
+        }
+    }
+
+    // True if the segment from -> to hits anything EXCEPT the loaded ball or the gulel's parts.
+    bool PathBlocked(Vector3 from, Vector3 to)
+    {
+        Vector3 dir = to - from;
+        // Get EVERY collider along the segment, not just the first one
+        int count = Physics.RaycastNonAlloc(from, dir.normalized, rayHits, dir.magnitude,
+                        Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < count; i++)
+        {
+            Collider c = rayHits[i].collider;
+            if (c.transform.IsChildOf(transform)) continue;          // a gulel part: skip
+            if (ball != null && c.attachedRigidbody == ball) continue; // the loaded ball: skip
+            return true;                                             // something real
+        }
+        return false;
     }
 
     void Launch()
     {
         dragging = false;
-        Vector3 toRest = restPos - pouch.position;     // points forward and up
-        float pull = toRest.magnitude;
-        if (pull < 0.01f) return;                      // barely pulled: keep the ball
+        if ((restPos - pouch.position).magnitude < 0.01f) return;   // barely pulled: keep the ball
 
         ball.isKinematic = false;
-        ball.linearVelocity = toRest.normalized * launchPower * (pull / maxPull);
+        ball.linearVelocity = CalculateLaunchVelocity();
         Destroy(ball.gameObject, 10f);                 // tidy up old balls later
         ball = null;
         Invoke(nameof(SpawnBall), reloadDelay);
@@ -105,6 +175,24 @@ public class GulelLauncher : MonoBehaviour
         if (ballCol != null)
             foreach (Collider c in GetComponentsInChildren<Collider>())
                 Physics.IgnoreCollision(ballCol, c);
+    }
+
+    void MakeDots()
+    {
+        dots = new GameObject[dotCount];
+        for (int i = 0; i < dotCount; i++)
+        {
+            GameObject dot = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            dot.name = "AimDot" + i;
+            Destroy(dot.GetComponent<Collider>());        // dots must not block anything
+            dot.transform.SetParent(transform);
+            dot.transform.localScale = Vector3.one * dotSize;
+            Renderer r = dot.GetComponent<Renderer>();
+            r.material.color = Color.white;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            dot.SetActive(false);                         // hidden until pulling
+            dots[i] = dot;                                // remember it so we can move it later
+        }
     }
 
     LineRenderer MakeBand(string bandName)
