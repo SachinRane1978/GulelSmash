@@ -37,9 +37,11 @@ public class GulelLauncher : MonoBehaviour
     LineRenderer bandLeft, bandRight;
     GameObject[] dots;                // aim dots, made once and reused
     readonly RaycastHit[] rayHits = new RaycastHit[16];   // reused list for raycast results
+    LevelManager level;               // keeps the level rules (balls left, win/lose)
 
     void Start()
     {
+        level = FindAnyObjectByType<LevelManager>();
         restPos = pouch.position;
         bandLeft = MakeBand("BandLeft");
         bandRight = MakeBand("BandRight");
@@ -54,7 +56,7 @@ public class GulelLauncher : MonoBehaviour
         Vector2 screenPos = pointer.position.ReadValue();
 
         // Finger/mouse goes down: start a drag (only if a ball is loaded)
-        if (pointer.press.wasPressedThisFrame && ball != null)
+        if (pointer.press.wasPressedThisFrame && ball != null && CanShoot())
         {
             dragging = true;
             dragStart = screenPos;
@@ -156,16 +158,26 @@ public class GulelLauncher : MonoBehaviour
     {
         dragging = false;
         if ((restPos - pouch.position).magnitude < 0.01f) return;   // barely pulled: keep the ball
+        if (!CanShoot()) return;                       // level over: keep the ball
 
         ball.isKinematic = false;
         ball.linearVelocity = CalculateLaunchVelocity();
         Destroy(ball.gameObject, 10f);                 // tidy up old balls later
         ball = null;
+        if (level != null) level.UseBall();            // tell the level a ball was used
         Invoke(nameof(SpawnBall), reloadDelay);
+    }
+
+    // Ask the LevelManager if shooting is allowed (always yes if there isn't one)
+    bool CanShoot()
+    {
+        return level == null || level.CanShoot();
     }
 
     void SpawnBall()
     {
+        if (!CanShoot()) return;                       // no balls left or level over: no new ball
+
         GameObject b = Instantiate(ballPrefab, pouch.position, Quaternion.identity);
         ball = b.GetComponent<Rigidbody>();
         ball.isKinematic = true;                       // held still until launched
