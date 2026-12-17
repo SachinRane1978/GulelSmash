@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
 // Attach to "Gulel". Drag on screen to pull the pouch, release to shoot.
@@ -25,6 +27,7 @@ public class GulelLauncher : MonoBehaviour
     public int dotCount = 20;           // how many dots in the aim line
     public float dotTimeStep = 0.05f;   // seconds of flight between two dots
     public float dotSize = 0.08f;       // diameter of each dot
+    public Material dotMaterial;        // material for the dots (e.g. a white URP Lit or Unlit material)
 
     const float dragToWorld = 1.5f;   // dragging a full screen height = 1.5 world units
     const float snapSpeed = 20f;      // how fast the pouch springs back
@@ -38,6 +41,7 @@ public class GulelLauncher : MonoBehaviour
     GameObject[] dots;                // aim dots, made once and reused
     readonly RaycastHit[] rayHits = new RaycastHit[16];   // reused list for raycast results
     LevelManager level;               // keeps the level rules (balls left, win/lose)
+    readonly List<RaycastResult> uiHits = new List<RaycastResult>();   // reused list for UI checks
 
     void Start()
     {
@@ -56,7 +60,8 @@ public class GulelLauncher : MonoBehaviour
         Vector2 screenPos = pointer.position.ReadValue();
 
         // Finger/mouse goes down: start a drag (only if a ball is loaded)
-        if (pointer.press.wasPressedThisFrame && ball != null && CanShoot())
+        // (not when the press lands on a button or other UI)
+        if (pointer.press.wasPressedThisFrame && ball != null && CanShoot() && !IsOverUI(screenPos))
         {
             dragging = true;
             dragStart = screenPos;
@@ -168,6 +173,16 @@ public class GulelLauncher : MonoBehaviour
         Invoke(nameof(SpawnBall), reloadDelay);
     }
 
+    // True if this screen point is on top of any UI (button, panel, text).
+    // We ask the UI directly at this exact point, so it works for mouse AND touch.
+    bool IsOverUI(Vector2 screenPos)
+    {
+        if (EventSystem.current == null) return false;      // no UI in the scene
+        PointerEventData data = new PointerEventData(EventSystem.current) { position = screenPos };
+        EventSystem.current.RaycastAll(data, uiHits);
+        return uiHits.Count > 0;
+    }
+
     // Ask the LevelManager if shooting is allowed (always yes if there isn't one)
     bool CanShoot()
     {
@@ -200,7 +215,7 @@ public class GulelLauncher : MonoBehaviour
             dot.transform.SetParent(transform);
             dot.transform.localScale = Vector3.one * dotSize;
             Renderer r = dot.GetComponent<Renderer>();
-            r.material.color = Color.white;
+            r.sharedMaterial = dotMaterial;               // use the material set in the Inspector
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             dot.SetActive(false);                         // hidden until pulling
             dots[i] = dot;                                // remember it so we can move it later
